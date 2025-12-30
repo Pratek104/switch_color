@@ -1,98 +1,111 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { GameEngine } from '@/src/components/GameEngine';
+import { COLORS, SPAWN } from '@/src/constants/game';
+import { createPlayer } from '@/src/entities/Player';
+import { PhysicsSystemV2 } from '@/src/systems/PhysicsSystem';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { GameOverScreen } from '@/src/components/GameOverScreen';
+import { PowerUpHUD } from '@/src/components/PowerUpHUD';
+import { ScoreHUD } from '@/src/components/ScoreHUD';
+import { StartScreen } from '@/src/components/StartScreen';
+import { createColorChanger } from '@/src/entities/ColorChanger';
+import { createObstacle } from '@/src/entities/Obstacle';
+import { createStar } from '@/src/entities/Star';
+import { useGameStore } from '@/src/store/gameStore';
+import { CameraSystem, resetCameraSystem } from '@/src/systems/CameraSystem';
+import { CollisionSystem } from '@/src/systems/CollisionSystem';
+import { MoveSystem } from '@/src/systems/MoveSystem';
+import { audioManager } from '@/src/utils/AudioManager';
 
-export default function HomeScreen() {
+export default function GameScreen() {
+  const { gameState, gameKey, incrementScore, endGame, loadHighScore } = useGameStore();
+
+  useEffect(() => {
+    loadHighScore();
+    audioManager.loadSounds();
+  }, []);
+
+  const systems = useMemo(() => [PhysicsSystemV2, MoveSystem, CameraSystem, CollisionSystem], []);
+
+  // Factory function to create fresh entities - called by GameEngine on mount
+  const createEntities = useCallback(() => {
+    resetCameraSystem(); // Reset camera/level state
+    console.log('Factory: Creating fresh entities at SPAWN position');
+    console.log('Player will be at:', SPAWN.PLAYER_X, SPAWN.PLAYER_Y);
+
+    return {
+      player: createPlayer(SPAWN.PLAYER_X, SPAWN.PLAYER_Y),
+      obstacle1: createObstacle(200, SPAWN.FIRST_OBSTACLE_Y, 'Circle', 100, 90, 0),
+      star1: createStar(200, SPAWN.FIRST_OBSTACLE_Y),
+      changer1: createColorChanger(200, SPAWN.FIRST_OBSTACLE_Y),
+    };
+  }, []);
+
+  const renderer = useCallback((entities: any, screen: { width: number, height: number }) => {
+    return Object.keys(entities).map(key => {
+      const entity = entities[key];
+      if (entity.renderer) {
+        return <entity.renderer key={entity.id} body={entity.body} />;
+      }
+      return null;
+    });
+  }, []);
+
+  const handleEvent = useCallback((event: any) => {
+    if (event.type === 'SCORE') {
+      incrementScore();
+    }
+    if (event.type === 'GAME_OVER') {
+      audioManager.playGameOver();
+      endGame();
+    }
+    if (event.type === 'POWERUP') {
+      const { addPowerUp } = useGameStore.getState();
+      const duration = event.powerUpType === 'doublepoints' ? 10000 : 8000; // 10s for double points, 8s for others
+      addPowerUp(event.powerUpType, duration);
+      
+      // Auto-remove after duration
+      setTimeout(() => {
+        const { removePowerUp } = useGameStore.getState();
+        removePowerUp(event.powerUpType);
+      }, duration);
+    }
+  }, [incrementScore, endGame]);
+
+  // Render based on game state
+  if (gameState === 'LOADING') {
+    return <View style={styles.container} />;
+  }
+
+  if (gameState === 'START') {
+    return <StartScreen />;
+  }
+
+  if (gameState === 'GAME_OVER') {
+    return <GameOverScreen />;
+  }
+
+  // Playing state - key={gameKey} forces remount, createEntities called fresh
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <ScoreHUD />
+      <PowerUpHUD />
+      <GameEngine
+        key={gameKey}
+        systems={systems}
+        createEntities={createEntities}
+        running={gameState === 'PLAYING'}
+        renderer={renderer}
+        onEvent={handleEvent}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.BACKGROUND,
   },
 });
