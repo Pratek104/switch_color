@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { GameEntity } from '../types';
+import { StyleSheet, View } from 'react-native';
 import { COLORS } from '../constants/game';
+import { GameEntity } from '../types';
 
 // Define the precise structure for Obstacles
 // We will use a 'segments' array to define collision areas for complex shapes. 
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
 
 // --- FACTORY FUNCTIONS ---
 
-export const createObstacle = (x: number, y: number, type: ObstacleBody['type'] = 'Circle', radius: number = 100, speed: number = 90, initialRotation: number = 0): GameEntity => {
+export const createObstacle = (x: number, y: number, type: ObstacleBody['type'] = 'Circle', radius: number = 100, speed: number = 45, initialRotation: number = 0): GameEntity => {
     return {
         id: `obstacle_${Date.now()}_${Math.random()}`,
         type: 'Obstacle',

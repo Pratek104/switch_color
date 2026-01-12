@@ -1,7 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { useGameLoop } from '../hooks/useGameLoop';
-import { GameEntity, GameEngineSystem } from '../types';
+import { GameEngineSystem, GameEntity } from '../types';
 
 interface InternalGameEngineProps {
     systems: GameEngineSystem[];
@@ -66,7 +66,10 @@ export const GameEngine: React.FC<InternalGameEngineProps> = ({
         const dt = Math.min(deltaTime, 0.05);
 
         const args = {
-            time: { delta: dt },
+            time: { 
+                delta: dt,
+                current: Date.now(),
+            },
             touches: touchEvents.current,
             dispatch: dispatch,
         };
@@ -96,6 +99,8 @@ export const GameEngine: React.FC<InternalGameEngineProps> = ({
             style={styles.container}
             onLayout={onLayout}
             onTouchStart={(e) => dispatchEvent({ type: 'start', event: e.nativeEvent })}
+            onTouchMove={(e) => dispatchEvent({ type: 'move', event: e.nativeEvent })}
+            onTouchEnd={(e) => dispatchEvent({ type: 'press', event: e.nativeEvent })}
         >
             {screen.width > 0 && renderer(entitiesRef.current, screen)}
         </View>

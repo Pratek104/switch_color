@@ -5,6 +5,7 @@ import { PhysicsSystemV2 } from '@/src/systems/PhysicsSystem';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BrickBreakerGame } from '@/src/components/BrickBreakerGame';
 import { GameOverScreen } from '@/src/components/GameOverScreen';
 import { PowerUpHUD } from '@/src/components/PowerUpHUD';
 import { ScoreHUD } from '@/src/components/ScoreHUD';
@@ -19,13 +20,19 @@ import { MoveSystem } from '@/src/systems/MoveSystem';
 import { audioManager } from '@/src/utils/AudioManager';
 
 export default function GameScreen() {
-  const { gameState, gameKey, incrementScore, endGame, loadHighScore } = useGameStore();
+  const { gameState, gameMode, gameKey, incrementScore, endGame, loadHighScore } = useGameStore();
 
   useEffect(() => {
     loadHighScore();
     audioManager.loadSounds();
   }, []);
 
+  // If brick breaker mode, use dedicated component
+  if (gameMode === 'BRICK_BREAKER') {
+    return <BrickBreakerGame />;
+  }
+
+  // Classical mode below
   const systems = useMemo(() => [PhysicsSystemV2, MoveSystem, CameraSystem, CollisionSystem], []);
 
   // Factory function to create fresh entities - called by GameEngine on mount

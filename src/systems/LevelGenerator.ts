@@ -122,15 +122,17 @@ export const generateObstaclePattern = (yPos: number, difficulty: number): { [ke
         let currentBaseSpeed = baseSpeed;
         if (cappedDifficulty >= 25) currentBaseSpeed = baseSpeed * 1.5;
 
-        const syncSpeed = currentBaseSpeed * (Math.random() > 0.5 ? 1 : -1);
+        // Half speed for double circle pattern
+        const syncSpeed = currentBaseSpeed * 0.5;
 
-        // Left circle - starts at 0°
+        // Both circles rotate in the same direction (anticlockwise for left visual)
+        // Left circle starts at 0°
         const id1 = `obs_${timestamp}_L`;
-        entities[id1] = createObstacle(85, yPos, 'Circle', 115, syncSpeed, 0);
+        entities[id1] = createObstacle(85, yPos, 'Circle', 115, -syncSpeed, 0);
 
-        // Right circle - starts at 180° (mirrored) for color sync
+        // Right circle starts at 180° offset - rotating same direction keeps intersection colors synced
         const id2 = `obs_${timestamp}_R`;
-        entities[id2] = createObstacle(315, yPos, 'Circle', 115, syncSpeed, 180);
+        entities[id2] = createObstacle(315, yPos, 'Circle', 115, -syncSpeed, 180);
 
         // Star in the center gap
         entities[`star_${timestamp}`] = createStar(200, yPos);
