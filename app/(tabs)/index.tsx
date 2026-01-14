@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BrickBreakerGame } from '@/src/components/BrickBreakerGame';
+import { ColorFlapGame } from '@/src/components/ColorFlapGame';
 import { GameOverScreen } from '@/src/components/GameOverScreen';
 import { PowerUpHUD } from '@/src/components/PowerUpHUD';
 import { ScoreHUD } from '@/src/components/ScoreHUD';
@@ -20,16 +21,22 @@ import { MoveSystem } from '@/src/systems/MoveSystem';
 import { audioManager } from '@/src/utils/AudioManager';
 
 export default function GameScreen() {
-  const { gameState, gameMode, gameKey, incrementScore, endGame, loadHighScore } = useGameStore();
+  const { gameState, gameMode, gameKey, incrementScore, endGame, loadProgress, addCurrency } = useGameStore();
 
   useEffect(() => {
-    loadHighScore();
+    loadProgress();
     audioManager.loadSounds();
   }, []);
+
 
   // If brick breaker mode, use dedicated component
   if (gameMode === 'BRICK_BREAKER') {
     return <BrickBreakerGame />;
+  }
+
+  // If color flap mode, use dedicated component
+  if (gameMode === 'COLOR_FLAP') {
+    return <ColorFlapGame />;
   }
 
   // Classical mode below
@@ -62,6 +69,7 @@ export default function GameScreen() {
   const handleEvent = useCallback((event: any) => {
     if (event.type === 'SCORE') {
       incrementScore();
+      addCurrency(1); // 1 Star = 1 Currency
     }
     if (event.type === 'GAME_OVER') {
       audioManager.playGameOver();
@@ -71,14 +79,15 @@ export default function GameScreen() {
       const { addPowerUp } = useGameStore.getState();
       const duration = event.powerUpType === 'doublepoints' ? 10000 : 8000; // 10s for double points, 8s for others
       addPowerUp(event.powerUpType, duration);
-      
+
+
       // Auto-remove after duration
       setTimeout(() => {
         const { removePowerUp } = useGameStore.getState();
         removePowerUp(event.powerUpType);
       }, duration);
     }
-  }, [incrementScore, endGame]);
+  }, [incrementScore, endGame, addCurrency]);
 
   // Render based on game state
   if (gameState === 'LOADING') {

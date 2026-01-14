@@ -1,10 +1,12 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { COLORS } from '../constants/game';
 import { useGameStore } from '../store/gameStore';
 
 export const StartScreen: React.FC = () => {
+    const router = useRouter();
     const { startGame, highScore, isSoundEnabled, toggleSound } = useGameStore();
     const { audioManager } = require('../utils/AudioManager');
 
@@ -24,13 +26,25 @@ export const StartScreen: React.FC = () => {
 
     return (
         <View style={styles.container}>
-            {/* Sound Toggle Button */}
-            <TouchableOpacity style={styles.soundButton} onPress={toggleSound}>
-                <View style={styles.soundIconContainer}>
-                    <Ionicons 
-                        name={isSoundEnabled ? "volume-high" : "volume-mute"} 
-                        size={28} 
-                        color={COLORS.WHITE} 
+            {/* Settings Button */}
+            {/* Settings Button */}
+            <TouchableOpacity style={styles.settingsButton} onPress={() => router.push('/modal')}>
+                <View style={styles.iconButtonContainer}>
+                    <Ionicons
+                        name="settings-sharp"
+                        size={28}
+                        color={COLORS.WHITE}
+                    />
+                </View>
+            </TouchableOpacity>
+
+            {/* Shop Button */}
+            <TouchableOpacity style={styles.shopButton} onPress={() => router.push('/shop')}>
+                <View style={[styles.iconButtonContainer, { borderColor: COLORS.YELLOW }]}>
+                    <MaterialCommunityIcons
+                        name="store"
+                        size={28}
+                        color={COLORS.YELLOW}
                     />
                 </View>
             </TouchableOpacity>
@@ -40,10 +54,10 @@ export const StartScreen: React.FC = () => {
             {/* Game Mode Selection */}
             <View style={styles.modesContainer}>
                 <Text style={styles.selectModeText}>SELECT MODE</Text>
-                
+
                 {/* Classical Mode Card */}
-                <TouchableOpacity 
-                    style={styles.modeCard} 
+                <TouchableOpacity
+                    style={styles.modeCard}
                     onPress={handleClassicalMode}
                     activeOpacity={0.8}
                 >
@@ -58,8 +72,8 @@ export const StartScreen: React.FC = () => {
                 </TouchableOpacity>
 
                 {/* Block Mode Card */}
-                <TouchableOpacity 
-                    style={styles.modeCard} 
+                <TouchableOpacity
+                    style={styles.modeCard}
                     onPress={handleBlockMode}
                     activeOpacity={0.8}
                 >
@@ -70,6 +84,22 @@ export const StartScreen: React.FC = () => {
                         </View>
                         <Text style={styles.modeTitle}>BRICK BREAKER</Text>
                         <Text style={styles.modeDescription}>Break bricks with the ball</Text>
+                    </View>
+                </TouchableOpacity>
+
+                {/* Color Flap Mode Card */}
+                <TouchableOpacity
+                    style={styles.modeCard}
+                    onPress={() => startGame('COLOR_FLAP')}
+                    activeOpacity={0.8}
+                >
+                    <View style={[styles.modeCardGlow, { backgroundColor: COLORS.PINK }]} />
+                    <View style={[styles.modeCardInner, { borderColor: COLORS.PINK }]}>
+                        <View style={[styles.modeIcon, { backgroundColor: `${COLORS.PINK}33` }]}>
+                            <MaterialCommunityIcons name="feather" size={32} color={COLORS.PINK} />
+                        </View>
+                        <Text style={styles.modeTitle}>COLOR FLAP</Text>
+                        <Text style={styles.modeDescription}>Flap your way through colors</Text>
                     </View>
                 </TouchableOpacity>
             </View>
@@ -103,13 +133,19 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: COLORS.BACKGROUND,
     },
-    soundButton: {
+    settingsButton: {
         position: 'absolute',
         top: 50,
         right: 20,
         zIndex: 10,
     },
-    soundIconContainer: {
+    shopButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        zIndex: 10,
+    },
+    iconButtonContainer: {
         width: 56,
         height: 56,
         borderRadius: 28,

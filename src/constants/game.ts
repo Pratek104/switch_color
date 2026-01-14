@@ -7,6 +7,7 @@ export const COLORS = {
     BACKGROUND: '#121212',
     CYAN: '#00FFFF',
     GREEN: '#00FF88',
+    PINK: '#FF00CC',
 };
 
 // Physics Constants

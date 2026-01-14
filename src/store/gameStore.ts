@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 export type GameState = 'START' | 'PLAYING' | 'GAME_OVER' | 'LOADING';
-export type GameMode = 'CLASSICAL' | 'BRICK_BREAKER';
+export type GameMode = 'CLASSICAL' | 'BRICK_BREAKER' | 'COLOR_FLAP';
 
 export interface ActivePowerUp {
     type: 'shield' | 'slowmo' | 'doublepoints';
@@ -36,6 +36,9 @@ interface GameStoreState {
     toggleInvincible: () => void;
     loadHighScore: () => Promise<void>;
     saveHighScore: () => Promise<void>;
+    resetHighScore: () => Promise<void>;
+    isVibrationEnabled: boolean;
+    toggleVibration: () => void;
     addPowerUp: (type: 'shield' | 'slowmo' | 'doublepoints', duration: number) => void;
     removePowerUp: (type: 'shield' | 'slowmo' | 'doublepoints') => void;
     hasActivePowerUp: (type: 'shield' | 'slowmo' | 'doublepoints') => boolean;
@@ -45,6 +48,15 @@ interface GameStoreState {
     addBrickBreakerPowerUp: (type: BrickBreakerPowerUp['type'], duration: number) => void;
     removeBrickBreakerPowerUp: (type: BrickBreakerPowerUp['type']) => void;
     hasBrickBreakerPowerUp: (type: BrickBreakerPowerUp['type']) => boolean;
+
+    // Shop & Progress
+    totalStars: number;
+    unlockedSkins: string[];
+    equippedSkin: string;
+    addCurrency: (amount: number) => void;
+    unlockSkin: (skinId: string, cost: number) => boolean;
+    equipSkin: (skinId: string) => void;
+    loadProgress: () => Promise<void>;
 }
 
 const HIGH_SCORE_KEY = '@color_switch_high_score';
@@ -71,11 +83,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     },
 
     startGame: (mode: GameMode = 'CLASSICAL') => {
-        set(state => ({ 
-            gameState: 'PLAYING', 
+        set(state => ({
+            gameState: 'PLAYING',
             gameMode: mode,
-            score: 0, 
-            gameKey: state.gameKey + 1, 
+            score: 0,
+            gameKey: state.gameKey + 1,
             activePowerUps: [],
             brickBreakerPowerUps: [],
             lives: mode === 'BRICK_BREAKER' ? 3 : 0,
@@ -90,10 +102,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     restartGame: () => {
         // Reset score and increment gameKey to ensure fresh game state
         const currentMode = get().gameMode;
-        set(state => ({ 
-            gameState: 'START', 
-            score: 0, 
-            gameKey: state.gameKey + 1, 
+        set(state => ({
+            gameState: 'START',
+            score: 0,
+            gameKey: state.gameKey + 1,
             activePowerUps: [],
             brickBreakerPowerUps: [],
             lives: currentMode === 'BRICK_BREAKER' ? 3 : 0,
@@ -136,6 +148,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         } catch (error) {
             console.log('Error saving high score:', error);
         }
+    },
+
+    resetHighScore: async () => {
+        try {
+            set({ highScore: 0 });
+            await AsyncStorage.setItem(HIGH_SCORE_KEY, '0');
+        } catch (error) {
+            console.log('Error resetting high score:', error);
+        }
+    },
+
+    // Vibration Settings
+    isVibrationEnabled: true,
+    toggleVibration: () => {
+        set(state => ({ isVibrationEnabled: !state.isVibrationEnabled }));
     },
 
     // Power-up management
@@ -194,7 +221,61 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         return get().brickBreakerPowerUps.some(p => p.type === type && p.expiresAt > now);
     },
 
-    clearBrickBreakerPowerUps: () => {
-        set({ brickBreakerPowerUps: [] });
+    // Currency & Shop
+    totalStars: 0,
+    unlockedSkins: ['default'],
+    equippedSkin: 'default',
+
+    addCurrency: (amount: number) => {
+        set(state => {
+            const newTotal = state.totalStars + amount;
+            AsyncStorage.setItem('@color_switch_currency', newTotal.toString());
+            return { totalStars: newTotal };
+        });
+    },
+
+    unlockSkin: (skinId: string, cost: number) => {
+        const state = get();
+        if (state.totalStars >= cost && !state.unlockedSkins.includes(skinId)) {
+            set(prevState => {
+                const newStars = prevState.totalStars - cost;
+                const newSkins = [...prevState.unlockedSkins, skinId];
+
+                AsyncStorage.setItem('@color_switch_currency', newStars.toString());
+                AsyncStorage.setItem('@color_switch_skins', JSON.stringify(newSkins));
+
+                return {
+                    totalStars: newStars,
+                    unlockedSkins: newSkins
+                };
+            });
+            return true;
+        }
+        return false;
+    },
+
+    equipSkin: (skinId: string) => {
+        set({ equippedSkin: skinId });
+        AsyncStorage.setItem('@color_switch_equipped_skin', skinId);
+    },
+
+    loadProgress: async () => {
+        try {
+            const [score, currency, skins, equipped] = await Promise.all([
+                AsyncStorage.getItem(HIGH_SCORE_KEY),
+                AsyncStorage.getItem('@color_switch_currency'),
+                AsyncStorage.getItem('@color_switch_skins'),
+                AsyncStorage.getItem('@color_switch_equipped_skin')
+            ]);
+
+            set({
+                highScore: score ? parseInt(score, 10) : 0,
+                totalStars: currency ? parseInt(currency, 10) : 0,
+                unlockedSkins: skins ? JSON.parse(skins) : ['default'],
+                equippedSkin: equipped || 'default'
+            });
+        } catch (error) {
+            console.log('Error loading progress:', error);
+        }
     },
 }));
